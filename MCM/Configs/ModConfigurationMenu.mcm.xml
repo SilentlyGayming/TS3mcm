@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModConfiguration SchemaVersion="1" ID="ModConfigurationMenu" Name="Mod Configuration Menu (MCM)"
+                  NameKey="ModConfigurationMenu/Settings:ModName" Version="1.0"
+                  Description="A centralized configuration menu for supported mods."
+                  DescriptionKey="ModConfigurationMenu/Settings:ModDescription">
+  <Tab ID="Main" Name="Settings" NameKey="ModConfigurationMenu/Settings:Tab.Main">
+    <Category Name="Settings" NameKey="ModConfigurationMenu/Settings:Category.Settings">
+      <Toggle ID="RememberLastMod" Name="Remember Last Selected Mod" Default="true" Scope="global"
+              NameKey="ModConfigurationMenu/Settings:RememberLastMod"
+              Description="Automatically select the last viewed mod when opening Mod Options."
+              DescriptionKey="ModConfigurationMenu/Settings:RememberLastMod.Description" />
+      <Toggle ID="ShowDescriptions" Name="Show Setting Descriptions" Default="true" Scope="global"
+              NameKey="ModConfigurationMenu/Settings:ShowDescriptions"
+              Description="Display additional information underneath mod settings."
+              DescriptionKey="ModConfigurationMenu/Settings:ShowDescriptions.Description" />
+    </Category>
+    <Category Name="Profiles" NameKey="ModConfigurationMenu/Settings:Category.Profiles">
+      <Button ID="ActiveProfile" Name="Active Profile" NameKey="ModConfigurationMenu/Settings:ActiveProfile" />
+      <Button ID="CreateProfile" Name="Create Profile" NameKey="ModConfigurationMenu/Settings:CreateProfile" />
+      <Button ID="RenameProfile" Name="Rename Profile" NameKey="ModConfigurationMenu/Settings:RenameProfile" />
+      <Button ID="DeleteProfile" Name="Delete Profile" NameKey="ModConfigurationMenu/Settings:DeleteProfile" />
+    </Category>
+  </Tab>
+</ModConfiguration>
