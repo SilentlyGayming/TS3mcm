@@ -2,6 +2,9 @@
 
 Mod Configuration Menu is a script mod for The Sims 3 that adds **Mod Options** to the game's options menu. Players can adjust settings for supported mods and switch between profiles. The active profile applies to both new and existing games.
 
+<img width="872" height="486" alt="MCM_original_cropped" src="https://github.com/user-attachments/assets/14a7e887-2386-4106-85fe-9428c5e13161" />
+
+
 ## Build Requirements
 
 * Windows
