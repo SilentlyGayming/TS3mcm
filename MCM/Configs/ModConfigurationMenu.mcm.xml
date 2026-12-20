@@ -13,6 +13,10 @@
               NameKey="ModConfigurationMenu/Settings:ShowDescriptions"
               Description="Display additional information underneath mod settings."
               DescriptionKey="ModConfigurationMenu/Settings:ShowDescriptions.Description" />
+      <Slider ID="MenuPosition" Name="Menu Position" Default="1" Min="1" Max="10" Step="1" Scope="global"
+              NameKey="ModConfigurationMenu/Settings:MenuPosition"
+              Description="Choose where Mod Options appears in the options menu, counted from the top."
+              DescriptionKey="ModConfigurationMenu/Settings:MenuPosition.Description" />
     </Category>
     <Category Name="Profiles" NameKey="ModConfigurationMenu/Settings:Category.Profiles">
       <Button ID="ActiveProfile" Name="Active Profile" NameKey="ModConfigurationMenu/Settings:ActiveProfile" />

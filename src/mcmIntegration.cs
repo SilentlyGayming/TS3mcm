@@ -161,7 +161,6 @@ namespace ModConfigurationMenu
             TabDef tab = mod.FindTab(tabId);
             if (tab == null) return false;
 
-            // Parse only the new row using the same XML reader and schema rules as a full declaration.
             string fragment = row.ToString();
             ModDef parsed = SchemaReader.Read("<ModConfiguration ID=\"" + modId + "\"><Tab ID=\"" + tabId +
                 "\">" + fragment + "</Tab></ModConfiguration>", "script", mod);
@@ -172,7 +171,6 @@ namespace ModConfigurationMenu
             foreach (string alias in setting.FormerIds)
                 if (mod.Settings.ContainsKey(alias) || mod.Aliases.ContainsKey(alias)) return false;
 
-            // Equal orders preserve insertion order. The common append case takes one comparison.
             int insertAt = tab.Items.Count;
             while (insertAt > 0 && tab.Items[insertAt - 1].Order > setting.Order) insertAt--;
             setting.Mod = mod;

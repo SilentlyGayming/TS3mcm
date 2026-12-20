@@ -61,7 +61,6 @@ namespace ModConfigurationMenu.Core
         // The game raises this while it writes a save, before MCM's save copy is stored with it.
         private static void OnSaving(IScriptObjectGroup group)
         {
-            // The engine raises this once per object group. Refresh the save copy once per batch.
             if (sSaveScheduled || !SettingsStore.WorldLoaded) return;
             if (!Safe.Run(Registry.OnWorldSaving)) return;
             int generation = SettingsStore.Generation;
@@ -115,7 +114,7 @@ namespace ModConfigurationMenu.UI
             McmBootstrap.RunLater(delegate { sPending = false; AddMenuEntry(); });
         }
 
-        // Adds the Mod Options row after the native Options row of the open popup menu.
+        // Adds the Mod Options row to the open popup menu at the row chosen in Menu Position, after the native Options row by default.
         private static void AddMenuEntry()
         {
             WindowBase modal = UIManager.GetModalWindow();
@@ -132,6 +131,7 @@ namespace ModConfigurationMenu.UI
             int anchor = FindRow(items, inWorld ? "Ui/Caption/Options:Options" : "Ui/Caption/MainMenu:Options");
             if (anchor < 0 && !inWorld) return;
             if (anchor < 0) anchor = items.Count - 1;
+            anchor = McmSelf.MenuPosition(items.Count + 1, anchor + 2) - 2;
 
             object inertTag = Activator.CreateInstance(items[0].mTag.GetType());
             Layout layout = UIManager.LoadLayout(ResourceKey.CreateUILayoutKey(PopupItemLayout, 0u));
@@ -213,6 +213,7 @@ namespace ModConfigurationMenu.UI
         {
             if (clicked.mWin == null || !(clicked.mWin.Tag is McmRowTag)) return;
             sender.ItemClicked -= OnItemClicked;
+            McmSelf.CountMenuRows(sender.Items.Count);
             Audio.StartSound("ui_secondary_button");
             PopupMenu.CloseOptions();
             McmBootstrap.RunLater(McmDialog.Show);
@@ -599,7 +600,8 @@ namespace ModConfigurationMenu.UI
             {
                 try
                 {
-                    if (!Consent(McmText.Ui("ReplaceUnreadable", "Mod Options could not read the mod settings stored in your game options. Replace them with the settings shown here?"))) return;
+                    if (!Consent(McmText.Ui("ReplaceUnreadable",
+                        "Mod Options could not read the mod settings stored in your game options. Replace them with the settings shown here?"))) return;
                     SettingsStore.Unlock();
                     Finish();
                 }
@@ -953,7 +955,6 @@ namespace ModConfigurationMenu.UI
                 if (layout == null) continue;
                 mTabLayouts.Add(layout);
                 Button button = layout.GetWindowByExportID(1) as Button;
-                // Leave the top bevel inside the 33-unit clipping strip and keep both captions centred.
                 button.Area = new Rect(tabLeft, 2f, tabLeft + widths[tabIndex], 32f);
                 tabLeft += widths[tabIndex] + TabSpacing;
                 mStyle.ApplyTab(button);
@@ -1162,7 +1163,8 @@ namespace ModConfigurationMenu.UI
                     AddRow(row, setting, SizeRow(row, setting, descriptions));
                 }
                 if (shown.Count == 0)
-                    ShowStatus(rows.Count == 0 ? McmText.Ui("EmptyPage", "No settings are available.") : McmText.Ui("HiddenPage", "No settings are available with the current choices."));
+                    ShowStatus(rows.Count == 0 ? McmText.Ui("EmptyPage", "No settings are available.")
+                        : McmText.Ui("HiddenPage", "No settings are available with the current choices."));
             }
             if (!restoreScroll) return;
             int first;
@@ -1220,11 +1222,13 @@ namespace ModConfigurationMenu.UI
             return mMeasureLabel.Area.Height;
         }
 
-        // Places the description under the label and returns the row's height.
+        // Places a check box or button description under its label, shows any other description as the row's tooltip, and returns the row's height.
         private float SizeRow(Window row, SettingDef setting, bool descriptions)
         {
             float rowWidth = UiIds.RowWidth;
-            int lines = descriptions ? DescriptionLines(setting) : 0;
+            bool underLabel = setting.Kind == SettingKind.Toggle || setting.Kind == SettingKind.Button;
+            if (!underLabel) ShowTooltip(row, McmText.Description(setting));
+            int lines = descriptions && underLabel ? DescriptionLines(setting) : 0;
             float noteTop = UiIds.RowHeight - 6f, noteBottom = noteTop + lines * mDescriptionLineHeight + mDescriptionPadding;
             float rowHeight = setting.Kind == SettingKind.Header ? UiIds.RowHeight + 8f : lines > 0 ? noteBottom + 8f : UiIds.RowHeight;
             row.Area = new Rect(0f, 0f, rowWidth, rowHeight);
@@ -1241,6 +1245,18 @@ namespace ModConfigurationMenu.UI
             (row.GetChildByID(UiIds.RowLabel, true) as Text).Area = new Rect(UiIds.RowInset, rowHeight - 28f, rowWidth - UiIds.RowInset, rowHeight - 6f);
             rule.Area = new Rect(UiIds.RowInset, rowHeight - 5f, rowWidth - UiIds.RowInset, rowHeight - 2f);
             return rowHeight;
+        }
+
+        private static readonly uint[] TooltipControls = { UiIds.RowSlider, UiIds.RowValue, UiIds.RowCombo, UiIds.RowEdit, UiIds.RowButton };
+
+        private static void ShowTooltip(Window row, string text)
+        {
+            row.TooltipText = text;
+            foreach (uint id in TooltipControls)
+            {
+                WindowBase control = row.GetChildByID(id, true);
+                if (control != null) control.TooltipText = text;
+            }
         }
 
         private string ValueOf(string id)
@@ -1376,7 +1392,7 @@ namespace ModConfigurationMenu.UI
             return row;
         }
 
-        // Right-click stages removal of a queued value. Cancel still leaves the queue untouched.
+        // Lets a right-click stage removal of a queued value, which Cancel leaves untouched.
         private void HookQueuedCancel(WindowBase target, SettingDef setting)
         {
             UIEventHandler<UIMouseEventArgs> cancel = delegate(WindowBase sender, UIMouseEventArgs eventArgs)
@@ -1674,7 +1690,6 @@ namespace ModConfigurationMenu.UI
         private void AfterEdit(SettingDef setting)
         {
             if (mInvalidEntries.ContainsKey(setting.Key)) return;
-            // A profile preview must be reversible until the checkmark is pressed.
             if (setting.ApplyImmediately && !mProfiles.Dirty)
             {
                 string problems = Problems(mMenuEdits.SaveChanges(setting, mProfiles));
@@ -1923,7 +1938,7 @@ namespace ModConfigurationMenu.UI
             return true;
         }
 
-        // Copy only the native tab face. Its icon belongs to the donor, while MCM supplies the caption.
+        // Copies only the native tab face, since its icon belongs to the donor and MCM supplies the caption.
         internal void ApplyTab(Button tab)
         {
             if (mTabSample == null) return;

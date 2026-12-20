@@ -525,8 +525,9 @@ def build_layouts(controls):
     def pending():
         return control("push", "RowPending", (row_width - REVIEW_BUTTON_WIDTH - 8, 4, row_width - 8, row_height - 4))
 
+    # Row labels draw their text at the bottom of their area, so 23 keeps it level with the control beside it.
     def caption():
-        return label(controls, (8, 0, middle - 8, row_height))
+        return label(controls, (8, 0, middle - 8, 23))
 
     def button():
         return control("push", "RowButton", (end + 8, 0, row_width - 8, row_height))
@@ -543,7 +544,7 @@ def build_layouts(controls):
         control("rule", "RowRule", (8, 27, row_width - 8, 30)))
     row("Label", label(controls, (8, 0, row_width - 8, row_height)), note(8))
     row("Rule", control("rule", "RowRule", (8, 15, row_width - 8, 18)))
-    row("Link", caption(), label(controls, (middle, 0, end, row_height), IDS["RowValue"], single_line=True), button(), note(8))
+    row("Link", caption(), label(controls, (middle, 0, end, 23), IDS["RowValue"], single_line=True), button(), note(8))
     row("ListItem", label(controls, (24, 0, end, row_height), single_line=True), button())
     row("ListAdd", text_box(controls, IDS["RowEdit"], (26, 6, end - 6, 26)),
         control("field", "RowField", (20, 2, end, row_height - 2)), button())

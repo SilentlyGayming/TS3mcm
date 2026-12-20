@@ -274,7 +274,8 @@ namespace ModConfigurationMenu.Configuration
             for (int index = 0; index < Math.Max(leftParts.Length, rightParts.Length); index++)
             {
                 long leftNumber = 0, rightNumber = 0;
-                if ((index < leftParts.Length && !ValueCodec.TryLong(leftParts[index], out leftNumber)) || (index < rightParts.Length && !ValueCodec.TryLong(rightParts[index], out rightNumber))) return false;
+                if ((index < leftParts.Length && !ValueCodec.TryLong(leftParts[index], out leftNumber))
+                    || (index < rightParts.Length && !ValueCodec.TryLong(rightParts[index], out rightNumber))) return false;
                 if (leftNumber != rightNumber) { result = leftNumber.CompareTo(rightNumber); return true; }
             }
             return true;
@@ -336,7 +337,11 @@ namespace ModConfigurationMenu.Configuration
                     foreach (string item in items)
                     {
                         if (item.Length == 0) { problem = McmText.Ui("ListEntryEmpty", "an entry is empty"); return false; }
-                        if (item.Length > setting.MaxLength) { problem = string.Format(McmText.Ui("ListEntryTooLong", "an entry is longer than {0} characters"), setting.MaxLength); return false; }
+                        if (item.Length > setting.MaxLength)
+                        {
+                            problem = string.Format(McmText.Ui("ListEntryTooLong", "an entry is longer than {0} characters"), setting.MaxLength);
+                            return false;
+                        }
                         if (HasControlCharacter(item)) { problem = McmText.Ui("ListEntryControl", "an entry contains a control character"); return false; }
                     }
                     cleanValue = JoinList(items);
@@ -447,10 +452,12 @@ namespace ModConfigurationMenu.Configuration
         private static readonly string[] RootAttributes = { "SchemaVersion", "ID", "Name", "NameKey", "Description", "DescriptionKey", "Version", "Icon", "VisibleIf", "EnabledIf" };
         private static readonly string[] TabAttributes = { "ID", "Name", "NameKey", "Order", "VisibleIf", "EnabledIf" };
         private static readonly string[] CategoryAttributes = { "Name", "NameKey", "Description", "DescriptionKey", "Order", "VisibleIf", "EnabledIf" };
-        private static readonly string[] RowAttributes = { "ID", "Name", "NameKey", "Description", "DescriptionKey", "Order", "ReadOnly", "VisibleIf", "EnabledIf", "Tooltip", "TooltipKey" };
+        private static readonly string[] RowAttributes =
+            { "ID", "Name", "NameKey", "Description", "DescriptionKey", "Order", "ReadOnly", "VisibleIf", "EnabledIf", "Tooltip", "TooltipKey" };
         private static readonly string[] LabelAttributes = { "Text", "TextKey" };
         private static readonly string[] ButtonAttributes = { "Action", "Confirm" };
-        private static readonly string[] ValueAttributes = { "Default", "Units", "UnitsKey", "Requires", "Restart", "Apply", "Scope", "FormerIDs", "Owner", "Assembly", "Type", "Member" };
+        private static readonly string[] ValueAttributes =
+            { "Default", "Units", "UnitsKey", "Requires", "Restart", "Apply", "Scope", "FormerIDs", "Owner", "Assembly", "Type", "Member" };
         private static readonly string[] NumberAttributes = { "Min", "Max", "Step", "Decimals", "Format" };
         private static readonly string[] TextAttributes = { "MaxLength" };
         private static readonly string[] ListAttributes = { "MaxLength", "MaxItems" };
@@ -629,7 +636,8 @@ namespace ModConfigurationMenu.Configuration
             {
                 CheckAttributes(element, mod, location, RowAttributes, LabelAttributes);
                 if (setting.Id != null && !IsLocalId(setting.Id)) mod.Errors.Add(location + ": invalid ID");
-                if (setting.Kind == SettingKind.Label && setting.Name == null && setting.NameKey == null) mod.Errors.Add(location + ": a " + element.Name + " needs Name (or Text) or NameKey");
+                if (setting.Kind == SettingKind.Label && setting.Name == null && setting.NameKey == null)
+                    mod.Errors.Add(location + ": a " + element.Name + " needs Name (or Text) or NameKey");
                 return setting;
             }
             if (setting.Kind == SettingKind.Page) CheckAttributes(element, mod, location, RowAttributes);
@@ -962,12 +970,12 @@ namespace ModConfigurationMenu.Configuration
         private static readonly Dictionary<string, string> sHeld = new Dictionary<string, string>(StringComparer.Ordinal);
         private static readonly Dictionary<string, bool> sDelivered = new Dictionary<string, bool>(StringComparer.Ordinal);
         private static readonly Dictionary<string, int[]> sWords = new Dictionary<string, int[]>(StringComparer.Ordinal);
-        private static bool sLoaded, sLocked, sHasOptionsRecord, sWorldLoaded;
+        private static bool sLoaded, sLocked, sHasOptionsRecord, sWorldLoaded, sKnownWorld;
         private static string sMirror, sWorldId, sReceipt;
         private static string sProfiles = "";
-        // Cache only the committed catalog. The dialog edits a separate copy.
         private static string sLastProfileText;
         private static ProfileBook sSavedProfiles;
+
         internal static string ProfileValue(SettingDef setting)
         {
             if (setting.Scope != SettingScope.Save) return null;
@@ -985,7 +993,6 @@ namespace ModConfigurationMenu.Configuration
         {
             get { LoadGlobals(); return sLoaded && !sLocked ? sProfiles : null; }
         }
-        private static bool sKnownWorld;
 
         private static string NewId()
         {
@@ -1078,7 +1085,6 @@ namespace ModConfigurationMenu.Configuration
         {
             string key;
             if (Find(sPending, setting, out key) == null || sDelivered.ContainsKey(key)) return;
-            // Persist a hold before saving is attempted. A crash cannot acknowledge delivery.
             if (sReceipt == null) sReceipt = "!" + NewId();
             sDelivered[key] = sHeld.ContainsKey(key);
             sHeld[key] = sReceipt;
@@ -1180,7 +1186,6 @@ namespace ModConfigurationMenu.Configuration
             Dictionary<string, string> queued = new Dictionary<string, string>(sPending, StringComparer.Ordinal);
             foreach (KeyValuePair<SettingDef, string> pair in globals) ReplaceValue(global, pair.Key, pair.Value);
             foreach (KeyValuePair<SettingDef, string> pair in pending) ReplaceValue(queued, pair.Key, pair.Value);
-            // Reserve the fourth field for each pending row, even before its first delivery.
             int bytes = Encoding.UTF8.GetByteCount(OptionsText(global, queued, profiles ?? sProfiles));
             foreach (string key in queued.Keys)
             {
@@ -1207,7 +1212,6 @@ namespace ModConfigurationMenu.Configuration
             sReceipt = null;
             sWorldId = Parse(sSaveData, sSave, saved, null, null);
             sKnownWorld = !string.IsNullOrEmpty(sWorldId);
-            // A receipt is evidence only when read from the loaded world. A save callback alone proves nothing.
             if (sReceipt != null)
             {
                 foreach (string key in new List<string>(sHeld.Keys))
@@ -1223,11 +1227,10 @@ namespace ModConfigurationMenu.Configuration
             Persist();
         }
 
-        // Keep the queued values until a matching save loads. Repeated attempts in one world share a receipt.
+        // Keeps queued main menu values until a save holding them loads; repeated saves in one world share one receipt.
         internal static void OnWorldSaving()
         {
             if (!sWorldLoaded) return;
-            // Do not undo these holds on quit once a save has been attempted.
             sDelivered.Clear();
             sSaveData = SaveText();
         }
@@ -1275,12 +1278,10 @@ namespace ModConfigurationMenu.Configuration
             Dictionary<string, string> global = new Dictionary<string, string>(StringComparer.Ordinal);
             Dictionary<string, string> pending = new Dictionary<string, string>(StringComparer.Ordinal);
             Dictionary<string, string> heldChanges = new Dictionary<string, string>(StringComparer.Ordinal);
-            // The trailing profile block belongs only to options. Preserve it on navigation and world saves.
             int offset = text == null ? -1 : text.IndexOf("\nB\t", StringComparison.Ordinal);
             sProfiles = offset < 0 ? "" : text.Substring(offset + 1);
             Parse(offset < 0 ? text : text.Substring(0, offset), null, global, pending, heldChanges);
             foreach (KeyValuePair<string, string> pair in global) if (!sGlobal.ContainsKey(pair.Key)) sGlobal[pair.Key] = pair.Value;
-            // rc27 wrote the same edit to the active profile and the one-shot queue.
             ProfileBook previous = pending.Count > 0 && sProfiles.Length > 0 ? ProfileBook.Open() : null;
             foreach (KeyValuePair<string, string> pair in pending)
             {
@@ -1419,7 +1420,6 @@ namespace ModConfigurationMenu.Configuration
             });
             if (!done || !verified)
             {
-                // Best effort only. Restore the last verified payload if a partial write damaged it.
                 if (started && old != null && priorLength > 0 && priorLength <= MaxBytes && (priorLength + 3) / 4 == old.Length)
                     Safe.Run(delegate
                     {
@@ -1457,7 +1457,8 @@ namespace ModConfigurationMenu.Configuration
         }
 
         // Reads MCM1 or MCM2 text into the given tables and returns the world ID it names, if any.
-        private static string Parse(string data, Dictionary<string, string> save, Dictionary<string, string> global, Dictionary<string, string> pending, Dictionary<string, string> heldChanges)
+        private static string Parse(string data, Dictionary<string, string> save, Dictionary<string, string> global,
+            Dictionary<string, string> pending, Dictionary<string, string> heldChanges)
         {
             if (string.IsNullOrEmpty(data)) return null;
             string[] lines = data.Split('\n');
@@ -1527,7 +1528,7 @@ namespace ModConfigurationMenu.Configuration
         }
     }
 
-    // One private working copy per dialog. No profile changes reach the store until Accept.
+    // Holds one dialog's private copy of the profiles, which reaches the store only on Accept.
     internal sealed class ProfileBook
     {
         private sealed class Profile
@@ -1560,15 +1561,9 @@ namespace ModConfigurationMenu.Configuration
                 if (book.ReadProfileText(data)) return book;
                 return new ProfileBook { Unavailable = true };
             }
-            // Keep the old snapshot in place. Import a copy once, on the next accepted change.
             bool found;
             Dictionary<string, string> old = SettingsStore.LoadSnapshot(out found);
-            if (found && old != null)
-            {
-                book.mItems.Add(new Profile { Name = "Saved Settings", Values = old });
-                // Avoid silently writing a large imported snapshot on an unrelated Accept.
-                // A profile action commits the migration alongside its settings.
-            }
+            if (found && old != null) book.mItems.Add(new Profile { Name = "Saved Settings", Values = old });
             return book;
         }
 
@@ -1637,7 +1632,7 @@ namespace ModConfigurationMenu.Configuration
             return setting.HasValue && !setting.ReadOnly && setting.Scope != SettingScope.Session;
         }
 
-        // Capture a real value only. A missing binding or unloaded world never supplies a fabricated default.
+        // Copies each setting's real value into a profile, skipping any that a missing binding or unloaded world cannot supply.
         private static void Capture(Profile item, Transaction edits, bool globalsOnly)
         {
             foreach (ModDef mod in Registry.Accepted())
@@ -1900,7 +1895,6 @@ namespace ModConfigurationMenu.Configuration
                 return changes;
             }
 
-            // Apply removals first, followed by retries and ordinary edits.
             foreach (string key in mRemovedChanges.Keys) changes.Add(mSettingsByKey[key]);
             foreach (string key in mRequiredChanges.Keys) changes.Add(mSettingsByKey[key]);
             foreach (KeyValuePair<string, string> edit in mEdits)
@@ -1991,7 +1985,6 @@ namespace ModConfigurationMenu.Configuration
             if (undo != null && (result.Store != StoreResult.Saved || result.Failed.Count > 0))
             {
                 undo();
-                // Other mods own their setters. Attempt to restore them in reverse order.
                 for (int index = changed.Count - 1; index >= 0; index--)
                 {
                     SettingDef setting = changed[index];

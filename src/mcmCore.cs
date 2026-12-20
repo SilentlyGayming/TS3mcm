@@ -2,6 +2,7 @@ namespace ModConfigurationMenu.Core
 {
     using global::System;
     using global::System.Collections.Generic;
+    using global::System.Globalization;
     using global::Sims3.SimIFace;
     using global::Sims3.SimIFace.CAS;
     using global::ModConfigurationMenu.Configuration;
@@ -48,7 +49,6 @@ namespace ModConfigurationMenu.Core
         private static int sModListVersion = -1;
         private static bool sDiscovered;
 
-        // Changes whenever a declaration is added, replaced or removed, so the menu knows to rebuild its lists.
         internal static int Version;
 
         // Reads the declarations in installed packages the first time anything needs them, then applies kept values.
@@ -239,7 +239,8 @@ namespace ModConfigurationMenu.Core
             string value;
             foreach (ModDef mod in Accepted())
                 foreach (SettingDef setting in new List<SettingDef>(mod.Settings.Values))
-                    if (setting.HasValue && setting.Scope == SettingScope.Save && setting.Owner != SettingOwner.Mcm && TryRead(setting, out value)) SettingsStore.Refresh(setting, value);
+                    if (setting.HasValue && setting.Scope == SettingScope.Save && setting.Owner != SettingOwner.Mcm && TryRead(setting, out value))
+                        SettingsStore.Refresh(setting, value);
             SettingsStore.OnWorldSaving();
         }
 
@@ -483,6 +484,23 @@ namespace ModConfigurationMenu.Core
         internal const string ModId = "ModConfigurationMenu";
 
         internal static bool RememberLastMod { get { return Mcm.GetBool(ModId, "RememberLastMod", true); } }
+
+        // Fits the Menu Position slider to the open options menu and returns the chosen row, counted from 1.
+        internal static int MenuPosition(int rows, int afterOptions)
+        {
+            SettingDef setting = Registry.FindSetting(ModId, "MenuPosition");
+            if (setting == null) return afterOptions;
+            setting.Max = rows;
+            setting.Default = afterOptions.ToString(CultureInfo.InvariantCulture);
+            return Math.Max(1, Math.Min(rows, Mcm.GetInt(ModId, "MenuPosition", afterOptions)));
+        }
+
+        // Widens the Menu Position slider to rows another mod added to the options menu after MCM's row.
+        internal static void CountMenuRows(int rows)
+        {
+            SettingDef setting = Registry.FindSetting(ModId, "MenuPosition");
+            if (setting != null && rows > setting.Max) setting.Max = rows;
+        }
 
         internal static bool SortDescending
         {
